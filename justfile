@@ -80,7 +80,7 @@ install: bundle quit
     rm -rf /Applications/jot.app
     cp -R {{app}} /Applications/jot.app
     @# the commit this build came from, with -dirty for uncommitted changes
-    xattr -w com.lockyc.build-commit "$(git rev-parse HEAD)$(git status --porcelain | grep -q . && echo -dirty)" /Applications/jot.app
+    xattr -w com.lockyc.build-commit "$(git rev-parse HEAD)$([ -n "$(git status --porcelain)" ] && echo -dirty)" /Applications/jot.app
     @just launch /Applications/jot.app
 
 # Quits any running Jot, force-killing one still alive after 3s.
