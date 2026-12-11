@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import XCTest
 @testable import Jot
 import JotCore
@@ -15,6 +16,26 @@ final class QuitTests: OffscreenTestCase {
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
         controller.editor.string = "edited again"
         XCTAssertFalse(controller.saveForQuit())
+    }
+}
+
+final class SplitPromptTests: OffscreenTestCase {
+    /// Split on Delimiter… asks inside the panel (no sheet window takes key), ↩ splits, ⎋ cancels.
+    func testSplitAsksInsideThePanel() throws {
+        let controller = makeController(notes: ["a, b, c"])
+        controller.loadTab(0)
+        controller.editor.selectAll(nil)
+        controller.promptSplit()
+        XCTAssertTrue(controller.palette.isOpen)
+        XCTAssertNil(controller.panel.attachedSheet)
+        XCTAssertTrue(controller.palette.handleKey(KeyCombo(Int(kVK_Return))))
+        XCTAssertFalse(controller.palette.isOpen)
+        XCTAssertEqual(controller.editor.string, "a\nb\nc")
+
+        controller.promptSplit()
+        XCTAssertTrue(controller.palette.handleKey(KeyCombo(Int(kVK_Escape))))
+        XCTAssertFalse(controller.palette.isOpen)
+        XCTAssertEqual(controller.editor.string, "a\nb\nc")
     }
 }
 

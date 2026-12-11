@@ -62,11 +62,13 @@ final class JotController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSMen
         palette.translatesAutoresizingMaskIntoConstraints = false
         let content = panel.contentView!
         content.addSubview(palette)
+        let paletteHeight = palette.heightAnchor.constraint(equalToConstant: 280)
+        palette.onCompact = { paletteHeight.constant = $0 ? 44 : 280 }
         NSLayoutConstraint.activate([
             palette.topAnchor.constraint(equalTo: content.safeAreaLayoutGuide.topAnchor, constant: 36),
             palette.centerXAnchor.constraint(equalTo: content.centerXAnchor),
             palette.widthAnchor.constraint(equalTo: content.widthAnchor, multiplier: 0.8),
-            palette.heightAnchor.constraint(equalToConstant: 280),
+            paletteHeight,
         ])
         store.onSaveResult = { [weak self] in self?.showSaveError($0) }
         store.onConflictCopy = { [weak self] in self?.showConflictCopy($0) }
@@ -209,19 +211,10 @@ final class JotController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSMen
         refreshChrome()
     }
 
+    /// Asks for the delimiter inside the panel, so the panel stays key: ↩ splits, ⎋ cancels.
     func promptSplit() {
-        let alert = NSAlert()
-        alert.messageText = "Split on delimiter"
-        alert.addButton(withTitle: "Split")
-        alert.addButton(withTitle: "Cancel")
-        let field = NSTextField(string: ",")
-        field.frame = NSRect(x: 0, y: 0, width: 220, height: 24)
-        alert.accessoryView = field
-        alert.window.initialFirstResponder = field
-        alert.beginSheetModal(for: panel) { [weak self] response in
-            guard response == .alertFirstButtonReturn, let self else { return }
-            let delimiter = field.stringValue
-            self.editor.transform { TextActions.split($0, on: delimiter) }
+        palette.prompt("Split on delimiter (↩ to split, ⎋ to cancel)", initial: ",") { [weak self] delimiter in
+            self?.editor.transform { TextActions.split($0, on: delimiter) }
         }
     }
 
@@ -371,7 +364,7 @@ final class JotController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSMen
     /// A notice stays until the next tab switch.
     private func showConflictCopy(_ copy: URL) {
         Log.app.error("a note changed outside jot; kept as \(copy.lastPathComponent, privacy: .public)")
-        notice ="This note changed outside jot; that version is kept as \(copy.lastPathComponent)."
+        notice = "This note changed outside jot; that version is kept as \(copy.lastPathComponent)."
         refreshBanner()
     }
 
