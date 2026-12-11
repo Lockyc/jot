@@ -61,6 +61,7 @@ notes. Swift package, AppKit, one dependency, Sparkle (self-update), macOS 14+. 
 - Verify UI changes in the running app. Quit Tot first if it is
   running (`pkill -x Tot`): it holds ⌃⇧T too. A locked screen (front app `loginwindow`) swallows
   synthetic keys — check `lsappinfo front` before driving.
+- Every release reads `docs/release-queue.md` first and runs each entry it makes due.
 - Branches: `main` + `dev`. Work lands on `dev`; a release fast-forwards `main` from `dev`
   (`git merge --ff-only dev`). Docs-only changes may land on `main` and are forward-merged into
   `dev` immediately.
