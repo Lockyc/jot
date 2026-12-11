@@ -74,6 +74,11 @@ final class JotController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSMen
             notice = "state.json couldn't be read, so jot started with default settings; it is kept as \(kept.lastPathComponent)."
             refreshBanner()
         }
+        if !store.unreadableNotes.isEmpty {
+            let names = store.unreadableNotes.map(\.lastPathComponent).joined(separator: ", ")
+            notice = "\(names) couldn't be read, so jot shows it empty; a save keeps the file or stops first."
+            refreshBanner()
+        }
         applySettingsToEditor()
         loadTab(activeTab)
     }

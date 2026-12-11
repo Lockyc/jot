@@ -21,6 +21,29 @@ final class NoteStoreTests: XCTestCase {
         XCTAssertEqual(store.state, JotState())
         XCTAssertEqual(store.state.settings.hotKey, .defaultToggle)
     }
+    /// A note jot can't read shows empty, and the first save never replaces it unseen: it stops
+    /// (the file can't be copied aside), and once readable again the original is kept beside it.
+    func testAnUnreadableNoteIsNeverOverwritten() throws {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let note = dir.appendingPathComponent("1.txt")
+        try Data("the original".utf8).write(to: note)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: note.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: note.path) }
+
+        let store = NoteStore(folder: dir)
+        XCTAssertEqual(store.text(0), "")
+        XCTAssertEqual(store.unreadableNotes, [note])
+        store.setText("typed", tab: 0)
+        XCTAssertThrowsError(try store.flush())
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: note.path)
+        try store.flush()
+        let kept = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent != "1.txt" && $0.pathExtension == "txt" }
+        XCTAssertEqual(try kept.map { try String(contentsOf: $0, encoding: .utf8) }, ["the original"])
+        XCTAssertEqual(try read("1.txt"), "typed")
+    }
+
     func testRoundTripTextAndState() throws {
         let store = NoteStore(folder: dir)
         store.setText("hello", tab: 2)
