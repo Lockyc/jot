@@ -162,6 +162,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                 try SMAppService.mainApp.register()
             }
         } catch {
+            Log.app.error("login item change failed: \(String(describing: error), privacy: .public)")
             NSAlert(error: error).runModal()
         }
         refresh()

@@ -71,11 +71,13 @@ final class JotController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSMen
         store.onSaveResult = { [weak self] in self?.showSaveError($0) }
         store.onConflictCopy = { [weak self] in self?.showConflictCopy($0) }
         if let kept = store.unreadableState {
+            Log.app.error("state.json unreadable; kept as \(kept.lastPathComponent, privacy: .public)")
             notice = "state.json couldn't be read, so jot started with default settings; it is kept as \(kept.lastPathComponent)."
             refreshBanner()
         }
         if !store.unreadableNotes.isEmpty {
             let names = store.unreadableNotes.map(\.lastPathComponent).joined(separator: ", ")
+            Log.app.error("unreadable notes: \(names, privacy: .public)")
             notice = "\(names) couldn't be read, so jot shows it empty; a save keeps the file or stops first."
             refreshBanner()
         }
@@ -150,6 +152,9 @@ final class JotController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSMen
 
     func registerHotKey() {
         hotKeyOK = hotKey.register(store.state.settings.hotKey)
+        if !hotKeyOK {
+            Log.app.error("macOS refused the hotkey \(String(describing: self.store.state.settings.hotKey), privacy: .public)")
+        }
         refreshStatusItem()
     }
 
@@ -226,7 +231,10 @@ final class JotController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSMen
 
     // MARK: Commands
 
-    func perform(_ command: Command) { carryOut(session.command(), command: command) }
+    func perform(_ command: Command) {
+        Log.app.info("command \(command.id, privacy: .public)")
+        carryOut(session.command(), command: command)
+    }
 
     func run(_ id: String) {
         guard let command = commands.first(where: { $0.id == id }) else { return }
@@ -355,13 +363,15 @@ final class JotController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSMen
     }
 
     private func showSaveError(_ error: Error?) {
+        if let error { Log.app.error("save failed: \(String(describing: error), privacy: .public)") }
         saveError = error == nil ? nil : "Can't save to \(store.folder.path) — retrying. Your edits are kept."
         refreshBanner()
     }
 
     /// A notice stays until the next tab switch.
     private func showConflictCopy(_ copy: URL) {
-        notice = "This note changed outside jot; that version is kept as \(copy.lastPathComponent)."
+        Log.app.error("a note changed outside jot; kept as \(copy.lastPathComponent, privacy: .public)")
+        notice ="This note changed outside jot; that version is kept as \(copy.lastPathComponent)."
         refreshBanner()
     }
 
